@@ -1,0 +1,4 @@
+﻿,atributos,ROC-AUC,ROC-AUC dentro da unidade,ROC-AUC dentro da turma,"dentro da unidade, cadastro completo",nível alto: incompletos / completos (%)
+Com os cinco campos,26,0.8923009750918554,0.8188877603354754,0.7849173249521131,0.7139994802468148,42 / 13
+Só com renda e cor/raça,23,0.8434714039445061,0.7063346824424946,0.6487870479234534,0.7317220686280025,30 / 16
+Sem os cinco campos (modelo final),21,0.8301288602913949,0.6714566583787887,0.6023346962223076,0.7139281186826624,28 / 21

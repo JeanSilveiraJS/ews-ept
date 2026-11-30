@@ -23,6 +23,11 @@ DEMO_FILE = PASTA_ARTEFATOS / 'base_demonstracao.csv'          # 15 unidades de 
 MAPA_PARTICAO_FILE = PASTA_ARTEFATOS / 'particao_ciclos_2025.csv'
 
 NIVEIS = ('Alto', 'Médio', 'Baixo')
+# Limiares dos níveis de alerta. São uma decisão de apresentação do protótipo, não do modelo, que entrega só o escore.
+# Os valores vêm do critério da seção 9 do notebook, calculado na validação: Baixo reúne as faixas do escore com evasão
+# de até metade da média, e Alto começa na primeira faixa com evasão de 1,5 vez a média. Para mudá-los, basta alterar
+# esta constante (múltiplos de 0,05); a evasão observada por nível é recalculada das faixas (evasao_por_nivel).
+LIMIARES = {'medio': 0.25, 'alto': 0.70}
 TODOS = 'Todos'
 IDADE_MODELO, IDADE_CSV = 'Idade_Inicio_Estimada', 'Idade no ingresso'
 DATAS_CICLO = ('Data de Inicio do Ciclo', 'Data de Fim Previsto do Ciclo')
@@ -104,9 +109,31 @@ def grupo_atributo(coluna, esquema):
     return 'curso'
 
 
-def nivel_alerta(escores, lim_medio, lim_alto):
+def nivel_alerta(escores, lim_medio=LIMIARES['medio'], lim_alto=LIMIARES['alto']):
     escores = np.asarray(escores, dtype=float)
     return np.where(escores < lim_medio, 'Baixo', np.where(escores < lim_alto, 'Médio', 'Alto'))
+
+
+def evasao_por_nivel(faixas, lim_medio=LIMIARES['medio'], lim_alto=LIMIARES['alto']):
+    """Matrículas, participação e evasão observada por nível nas turmas de teste.
+
+    Calculado a partir das faixas do escore exportadas pelo notebook (faixas_escore_teste em resultados_modelo.json),
+    de modo que os números acompanham os limiares do protótipo. Retorna None sem faixas ou se um limiar não coincidir
+    com uma borda de faixa (múltiplos de 0,05).
+    """
+    if not faixas:
+        return None
+    bordas = {round(b, 6) for f in faixas for b in (f['inicio'], f['fim'])}
+    if round(lim_medio, 6) not in bordas or round(lim_alto, 6) not in bordas:
+        return None
+    total = sum(f['matriculas'] for f in faixas)
+    saida = {}
+    for nv in NIVEIS:
+        dentro = [f for f in faixas if nivel_alerta([f['inicio']], lim_medio, lim_alto)[0] == nv]
+        n, evadidos = sum(f['matriculas'] for f in dentro), sum(f['evadidos'] for f in dentro)
+        saida[nv] = {'matrículas': n, 'participação (%)': 100 * n / total,
+                     'evasao_observada_pct': 100 * evadidos / n if n else float('nan')}
+    return saida
 
 
 def shap_valores(modelo, X, esquema):

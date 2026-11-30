@@ -15,8 +15,8 @@ import extracao as EX
 import nucleo as N
 
 modelo, esquema, chave_modelo = C.modelo_ou_parar()
-lim_m, lim_a = C.limites(esquema)
-SITUACOES = ['Concluintes', 'Evadidos', 'Em curso']
+lim_m, lim_a = C.limites()
+SITUACOES = list(EX.DESFECHOS)
 
 
 @st.cache_resource(show_spinner=False, max_entries=2)
@@ -86,9 +86,10 @@ if not (inst and uni):
 recorte = base_uni if curso == N.TODOS else base_uni[base_uni['Nome de Curso'].eq(curso)]
 situacoes = st.pills('Situação das matrículas no fim do ano-base', SITUACOES, selection_mode='multi',
                      default=SITUACOES, key='ex_situacoes', on_change=_limpar,
-                     help='Concluintes e evadidos têm desfecho conhecido. "Em curso" são matrículas que passaram do '
-                          'prazo previsto sem desfecho.')
-recorte = recorte[recorte[EX.SITUACAO].isin(situacoes or [])]
+                     help='Concluintes e evadidos (abandono ou desligamento) têm desfecho conhecido. "Transferidos" '
+                          'saíram por transferência interna ou externa: a PNP os conta como evadidos, mas eles ficam '
+                          'fora do desfecho do modelo. "Em curso" passaram do prazo previsto sem desfecho.')
+recorte = recorte[recorte[EX.DESFECHO].isin(situacoes or [])]
 if recorte.empty:
     st.info('Nenhuma matrícula com essas situações no recorte.', icon=':material/filter_alt_off:')
     st.stop()
@@ -113,7 +114,7 @@ dados, notas = EX.para_formato_prototipo(registros, ano, esquema)
 X, avisos, _ = N.preparar_entradas(dados, esquema)
 escore, _shap = C.pontuar(modelo, X, esquema, chave_modelo)
 nivel = N.nivel_alerta(escore, lim_m, lim_a)
-situacao = registros[EX.SITUACAO].to_numpy()
+situacao = registros[EX.DESFECHO].to_numpy()
 usos = sorted(set(ciclos.loc[ciclos['Ciclo'].isin(selecionados), 'Uso no modelo']))
 
 st.subheader('Recorte escolhido', anchor=False)
@@ -155,8 +156,8 @@ with st.container(border=True):
                   help='O mesmo cálculo feito em cada turma separadamente (média ponderada pelo tamanho): mostra se o '
                        'modelo ordena colegas de uma mesma turma.')
     st.caption('Ilustração, não avaliação: poucas turmas oscilam muito. A avaliação formal é a das 618 turmas de '
-               'teste do ano-base 2025 (página "Como o modelo decide"). Matrículas em curso não entram nas contas, '
-               'porque o desfecho delas é desconhecido.')
+               'teste do ano-base 2025 (página "Como o modelo decide"). Matrículas em curso e transferidas não entram '
+               'nas contas, como no treinamento do modelo.')
 
 cursos_escolhidos = sorted(registros['Nome de Curso'].dropna().unique())
 rotulo_curso = cursos_escolhidos[0] if len(cursos_escolhidos) == 1 else f'{len(cursos_escolhidos)} cursos'
@@ -168,7 +169,7 @@ with st.container(horizontal=True, vertical_alignment='center'):
         # query_params={}: sem ele, switch_page tenta limpar a URL e falha com os parâmetros ligados (ex_inst, ex_uni).
         st.switch_page('app_pages/painel.py', query_params={})
     incluir = st.toggle('Incluir a situação observada no CSV', key='ex_incluir_situacao',
-                        help='Acrescenta a coluna "Categoria da Situação", que o painel ignora.')
+                        help=f'Acrescenta as colunas "{EX.SITUACAO_DETALHADA}" e "{EX.DESFECHO}", que o painel ignora.')
     st.download_button('Baixar CSV', EX.para_formato_prototipo(registros, ano, esquema, incluir)[0]
                        .to_csv(index=False).encode('utf-8-sig'),
                        nome_arquivo('ews', ano, inst, uni, rotulo_curso, f'{len(selecionados)}turmas'),

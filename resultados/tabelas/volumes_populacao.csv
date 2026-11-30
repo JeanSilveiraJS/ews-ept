@@ -1,5 +1,6 @@
-﻿Categoria da Situação,Cursos técnicos,População do estudo
-Concluintes,78597,78597
-Em curso,9850,0
-Evadidos,67748,67748
-Total,156195,146345
+﻿no modelo,matrículas
+Concluinte (0),78597
+Fora: sem desfecho,9850
+Evadido (1),59026
+Fora: transferência,8722
+Total dos técnicos,156195

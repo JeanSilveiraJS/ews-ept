@@ -45,12 +45,13 @@ def pontuar(_modelo, X: pd.DataFrame, _esquema: dict, chave_modelo: str):
     return _modelo.predict_proba(X)[:, 1], N.shap_valores(_modelo, X, _esquema)
 
 
-def limites(esquema):
-    return esquema['limiares']['medio'], esquema['limiares']['alto']
+def limites():
+    """Limiares dos níveis de alerta (definidos no protótipo, em nucleo.LIMIARES)."""
+    return N.LIMIARES['medio'], N.LIMIARES['alto']
 
 
-def texto_niveis(esquema):
-    lim_m, lim_a = limites(esquema)
+def texto_niveis():
+    lim_m, lim_a = limites()
     return (f'Baixo (escore abaixo de {N.fmt_num(lim_m, 2)}), Médio ({N.fmt_num(lim_m, 2)} a '
             f'{N.fmt_num(lim_a, 2)}) e Alto (a partir de {N.fmt_num(lim_a, 2)})')
 

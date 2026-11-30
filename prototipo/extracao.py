@@ -5,9 +5,12 @@ matrículas são convertidas para o formato de entrada do painel com as mesmas d
 pelas datas e idade no ingresso estimada a partir da coluna Idade (referida a 31/12 do ano-base). O restante do
 preparo (categorias vazias, números com vírgula) fica a cargo de nucleo.preparar_entradas, como em qualquer CSV.
 
+As transferências, que a PNP classifica como evadidos, ficam fora do desfecho do modelo; a coluna DESFECHO as separa
+como "Transferidos" para as contagens e comparações da página.
+
 A edição 2024 não tem duas colunas usadas pelo modelo. Programa Associado descreve a oferta e é derivado do tipo de
-oferta (coincide com o valor real em todo o teste de 2025). Tipo de Deficiencia é individual: assume-se "Não possui
-deficiência", valor de 98,4% das matrículas técnicas, e a suposição é sinalizada (ver NOTA_2024).
+oferta (coincide com o valor real em 99,8% do teste de 2025). Tipo de Deficiencia é individual: assume-se "Não possui
+deficiência", valor de 98,5% das matrículas técnicas, e a suposição é sinalizada (ver NOTA_2024).
 """
 import hashlib
 from pathlib import Path
@@ -29,22 +32,25 @@ EDICOES = {  # ano-base: arquivo, SHA-256 documentado em dados/LEIA-ME.md e desc
            'pelo modelo; serve para mostrar o processamento de outra edição, não como validação.'),
 }
 CICLO, SITUACAO = 'Código do Ciclo Matricula', 'Categoria da Situação'
+SITUACAO_DETALHADA = 'Situação de Matrícula'
+DESFECHO = 'Desfecho no modelo'   # Concluintes, Evadidos (abandono ou desligamento), Transferidos ou Em curso
+DESFECHOS = ('Concluintes', 'Evadidos', 'Transferidos', 'Em curso')
 DATAS = ('Data de Inicio do Ciclo', 'Data de Fim Previsto do Ciclo')
 DERIVADOS = ('Duracao_Ciclo_Dias', 'Idade_Inicio_Estimada')
 DEFICIENCIA = 'Tipo de Deficiencia'
 DEFICIENCIA_SUPOSTA = 'Não possui deficiência'
 USO_NO_MODELO = {'Treino': 'Treino (escore otimista)', 'Validação': 'Validação (parada do treino)',
                  'Teste': 'Teste (turma nova para o modelo)', None: 'Não usada no treinamento'}
-# Medido no teste de 2025: supor "Não possui deficiência" para todos muda o nível de 0,7% das matrículas; deixar o
-# campo vazio (valor que o modelo nunca viu) mudaria 34% e baixaria o escore médio em 0,11.
+# Medido no teste de 2025: supor "Não possui deficiência" para todos muda o nível de 0,5% das matrículas; deixar o
+# campo vazio (valor que o modelo nunca viu) mudaria 16,8% e baixaria o escore médio em 0,03.
 NOTA_2024 = ('O tipo de deficiência não existe nesta edição: supôs-se "Não possui deficiência" para todos (valor de '
-             '98,4% das matrículas técnicas). No teste de 2025, essa suposição muda o nível de 0,7% das matrículas; '
-             'deixar o campo vazio mudaria 34%. O programa associado foi derivado do tipo de oferta.')
+             '98,5% das matrículas técnicas). No teste de 2025, essa suposição muda o nível de 0,5% das matrículas; '
+             'deixar o campo vazio mudaria 16,8%. O programa associado foi derivado do tipo de oferta.')
 
 
 def colunas_necessarias(esquema):
     brutas = [c for c in esquema['colunas'] if c not in DERIVADOS]
-    return list(dict.fromkeys(brutas + ['Idade', *DATAS, CICLO, SITUACAO, 'Tipo de Curso']))
+    return list(dict.fromkeys(brutas + ['Idade', *DATAS, CICLO, SITUACAO, SITUACAO_DETALHADA, 'Tipo de Curso']))
 
 
 def sha256(caminho):
@@ -69,6 +75,8 @@ def carregar_tecnicos(ano, esquema, pasta=PASTA_DADOS):
     ausentes = [c for c in esquema['colunas'] if c not in DERIVADOS and c not in cabecalho]
     tabela = pd.read_csv(caminho, sep=';', compression='gzip', usecols=usar, dtype=str)
     tabela = tabela[tabela['Tipo de Curso'].eq('Técnico')].reset_index(drop=True)
+    transferencia = tabela[SITUACAO_DETALHADA].str.startswith('Transf', na=False)
+    tabela[DESFECHO] = tabela[SITUACAO].where(~transferencia, 'Transferidos')
     return tabela, ausentes, sha256(caminho) == sha_documentado
 
 
@@ -88,8 +96,8 @@ def resumo_ciclos(registros: pd.DataFrame, ano, mapa_particao: dict) -> pd.DataF
     resumo = base.groupby(CICLO, sort=False).agg(
         Curso=('Nome de Curso', 'first'), Início=('_inicio', 'min'), **{'Fim previsto': ('_fim', 'max')},
         Oferta=('Tipo de Oferta', 'first'), Turno=('Turno', 'first'), Matrículas=(CICLO, 'size'))
-    situacoes = pd.crosstab(base[CICLO], base[SITUACAO])
-    for coluna in ('Concluintes', 'Evadidos', 'Em curso'):
+    situacoes = pd.crosstab(base[CICLO], base[DESFECHO])
+    for coluna in DESFECHOS:
         resumo[coluna] = (situacoes.get(coluna, pd.Series(0, index=situacoes.index))
                           .reindex(resumo.index).fillna(0).astype(int))
     resumo['Uso no modelo'] = [USO_NO_MODELO[mapa_particao.get(c) if ano == 2025 else None] for c in resumo.index]
@@ -117,5 +125,6 @@ def para_formato_prototipo(registros: pd.DataFrame, ano, esquema, incluir_situac
         notas.append(NOTA_2024)
     colunas = ['Idade no ingresso' if c == 'Idade_Inicio_Estimada' else c for c in esquema['colunas']]
     # Turma e datas vão junto (o painel só as exibe, na ficha do estudante).
-    tabela = saida.reindex(columns=colunas + [CICLO, *DATAS] + ([SITUACAO] if incluir_situacao else []))
+    situacao = [SITUACAO_DETALHADA, DESFECHO] if incluir_situacao else []
+    tabela = saida.reindex(columns=colunas + [CICLO, *DATAS] + situacao)
     return tabela.reset_index(drop=True), notas

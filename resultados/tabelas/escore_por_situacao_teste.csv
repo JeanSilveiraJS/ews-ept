@@ -1,0 +1,6 @@
+﻿,matrículas de teste,escore médio,ROC-AUC contra concluintes
+Concluintes,12054.0,0.3076,
+Abandono,5512.0,0.6528,0.8466
+Desligada,2273.0,0.5896,0.7901
+Transf. externa,1466.0,0.1935,0.3924
+Transf. interna,10.0,0.4766,

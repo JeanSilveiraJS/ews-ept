@@ -29,8 +29,9 @@ ews-ept/
 O fluxo é de mão única: `dados/` → notebook → `resultados/` → protótipo. O protótipo não tem cópia própria do
 modelo; ele lê `resultados/prototipo/`.
 
-As decisões do modelo (população, atributos excluídos, idade estimada, divisão por turma, referências de comparação,
-níveis) estão explicadas no próprio notebook, cada uma na sua seção.
+As decisões do modelo (população, definição de evasão, atributos excluídos, idade estimada, divisão por turma,
+referências de comparação, limiares dos níveis) e as análises de sensibilidade (campos do cadastro, definição de
+evasão da PNP, idade) estão explicadas no próprio notebook, cada uma na sua seção.
 
 ## Executar o notebook
 
@@ -63,33 +64,37 @@ Páginas: *Painel da unidade* (para a equipe da unidade) e, em *Detalhes técnic
 microdados em `dados/`) e *Como o modelo decide*.
 Detalhes em [prototipo/README.md](prototipo/README.md).
 
-## Principais resultados (teste: 21.315 matrículas de 618 turmas)
+## Principais resultados (teste: 19.839 matrículas de 618 turmas)
 
 | Medida | Valor |
 |---|---|
-| ROC-AUC / precisão média (AP) | 0,767 / 0,710 |
-| ROC-AUC dentro da unidade de ensino (medida principal) | 0,641 |
-| ROC-AUC dentro da unidade, só cadastros completos | 0,700 |
-| Regra simples (tipo de oferta) / regressão logística, dentro da unidade | 0,555 / 0,585 |
+| ROC-AUC / precisão média (AP) | 0,830 / 0,738 |
+| ROC-AUC dentro da unidade de ensino (medida principal) | 0,671 |
+| ROC-AUC dentro da unidade, só cadastros completos | 0,714 |
+| ROC-AUC dentro da turma | 0,602 |
+| Regra simples (tipo de oferta) / regressão logística, dentro da unidade | 0,580 / 0,637 |
+| Modelo com a definição de evasão da PNP (com transferências), no teste dela: ROC-AUC / dentro da unidade | 0,767 / 0,641 |
 
-## Análises fora do notebook
+## Análise fora do notebook
 
-Duas análises exploratórias, citadas no artigo, não são reproduzidas pelo notebook (os valores podem diferir em até
-±0,005 dos do notebook):
-
-- **Com e sem os cinco campos do cadastro** (tabela de variantes do artigo): com eles, o ROC-AUC dentro da unidade
-  sobe de 0,644 para 0,825, mas, nas matrículas com cadastro completo, fica em 0,697 contra 0,689 sem eles. O ganho
-  vinha do campo vazio, não do estudante.
-- **Divisão aleatória por matrícula** em vez de por turma: o ROC-AUC sobe de 0,766 para 0,790, mas só a taxa de
-  evasão da própria turma já chega a 0,769 nessa divisão, o que mostra que o ganho é aparente.
+Uma análise exploratória citada no artigo não é reproduzida pelo notebook: a **divisão aleatória por matrícula** em vez
+de por turma (feita com a definição de evasão da PNP). O ROC-AUC subia de 0,766 para 0,790, mas só a taxa de evasão da
+própria turma já chegava a 0,769 nessa divisão, o que mostra que o ganho é aparente. A comparação com e sem os cinco
+campos do cadastro, antes exploratória, agora está no notebook (seção 11.1).
 
 ## Cuidados de interpretação
 
-- O escore ordena as matrículas; não é uma probabilidade calibrada. Os níveis de alerta (0,30 e 0,70) são
-  experimentais.
+- **Evasão** é a saída do curso sem conclusão por **abandono ou desligamento**. A PNP também conta as transferências
+  (5,96% das matrículas técnicas com desfecho), que podem significar a continuidade dos estudos; elas ficam fora do
+  desfecho. Com a definição da PNP, as métricas são um pouco menores, e as conclusões não mudam (seção 11.2 do
+  notebook).
+- O escore ordena as matrículas; não é uma probabilidade calibrada. Os níveis de alerta são definidos no protótipo
+  (`prototipo/nucleo.py`), com limiares (0,25 e 0,70) calculados na validação pelo critério da seção 9 do notebook:
+  o nível baixo reúne as faixas do escore com evasão de até metade da média e o alto começa na primeira faixa com
+  evasão de 1,5 vez a média. Eles não foram definidos com as equipes.
 - A avaliação é retrospectiva, com desfechos já ocorridos.
-- Dentro de uma unidade, a capacidade de ordenar estudantes é modesta (0,64) e, dentro de uma turma, fica pouco acima
-  do acaso. O escore é ponto de partida para o acompanhamento, não base para decisões individuais.
+- Dentro de uma unidade, a capacidade de ordenar estudantes é modesta (0,67) e, dentro de uma turma, fica pouco acima
+  do acaso (0,60). O escore é ponto de partida para o acompanhamento, não base para decisões individuais.
 - Forma de ingresso, identidade de gênero, tipo de NEE, renda e cor/raça ficaram fora do modelo: estão vazios com
   muito mais frequência entre os evadidos, provavelmente porque o cadastro foi completado durante o curso.
 - SHAP descreve como o modelo chegou ao escore, não causas da evasão.

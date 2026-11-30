@@ -16,13 +16,13 @@ from streamlit.testing.v1 import AppTest
 import extracao as EX
 import nucleo as N
 
-ESPERADO_ARVORES = 262
-ESPERADO_PESO_EVADIDOS = 1.135449
-ESPERADO_BASE = (1829, {'Baixo': 522, 'Médio': 766, 'Alto': 541})
+ESPERADO_ARVORES = 463
+ESPERADO_PESO_EVADIDOS = 1.294212
+ESPERADO_BASE = (1666, {'Baixo': 651, 'Médio': 450, 'Alto': 565})
 # Unidade usada nos testes de unidade inteira e de fidelidade da extração (recorte da base de demonstração).
 UNIDADE = ('IFMT', 'Campus Cuiabá')
-ESPERADO_UNIDADE = (182, {'Baixo': 96, 'Médio': 68, 'Alto': 18})
-ESPERADO_DEMO = {'IFCE': 3, 'IFES': 3, 'IFMT': 3, 'IFPA': 3, 'IFSUL': 3}   # instituição: unidades
+ESPERADO_UNIDADE = (155, {'Baixo': 130, 'Médio': 8, 'Alto': 17})
+ESPERADO_DEMO = {'IFCE': 3, 'IFMT': 3, 'IFNMG': 3, 'IFPA': 3, 'IFSUL': 3}   # instituição: unidades
 COLUNAS_PROIBIDAS = {'Categoria da Situação', 'Situação de Matrícula', 'Código da Matricula',
                      'Código do Ciclo Matricula', 'Mês De Ocorrência da Situação', 'Idade', 'Faixa Etária'}
 CHAVE_K = ['Instituição', 'Unidade de Ensino', 'Nome de Curso', 'Sexo', 'Tipo de Deficiencia']
@@ -66,11 +66,13 @@ def test_modelo_e_esquema():
     assert 'Tipo de Curso' not in esquema['colunas'] and 'Formação de Professores' not in esquema['colunas']
     assert modelo.tree_count_ == ESPERADO_ARVORES, modelo.tree_count_
     assert abs(modelo.get_all_params()['class_weights'][1] - ESPERADO_PESO_EVADIDOS) < 1e-4
-    assert esquema['limiares'] == {'medio': 0.3, 'alto': 0.7}
+    # Os níveis de alerta são do protótipo: o esquema do modelo não traz limiares.
+    assert 'limiares' not in esquema
+    assert N.LIMIARES == N.carregar_resultados()['niveis']['limiares'], 'LIMIARES deve seguir o critério do notebook'
     resultados = N.carregar_resultados()
     assert resultados['modelo']['arvores'] == ESPERADO_ARVORES
-    assert round(resultados['uso_na_unidade']['Só cadastro completo']['ROC-AUC dentro da unidade'], 3) == 0.700
-    print(f'modelo/esquema OK: 21 atributos (13 categóricos), {ESPERADO_ARVORES} árvores, limiares 0,30/0,70')
+    assert round(resultados['uso_na_unidade']['Só cadastro completo']['ROC-AUC dentro da unidade'], 3) == 0.714
+    print(f'modelo/esquema OK: 21 atributos (13 categóricos), {ESPERADO_ARVORES} árvores, esquema sem limiares')
 
 
 def test_bases_e_aditividade_shap():
@@ -85,7 +87,7 @@ def test_bases_e_aditividade_shap():
         shap = N.shap_valores(modelo, X, esquema)
         erro_bruto = float(np.abs(shap.sum(1) - modelo.predict(X, prediction_type='RawFormulaVal')).max())
         erro_escore = float(np.abs(1 / (1 + np.exp(-shap.sum(1))) - escore).max())
-        niveis = pd.Series(N.nivel_alerta(escore, .3, .7)).value_counts().to_dict()
+        niveis = pd.Series(N.nivel_alerta(escore)).value_counts().to_dict()
         assert len(X) == n_esperado and niveis == niveis_esperados, (nome, niveis)
         assert not avisos and ids is None and erro_bruto < 1e-9 and erro_escore < 1e-9
         print(f'{nome}: {len(X)} registros, níveis {niveis}, |base+ΣSHAP − saída| {erro_bruto:.1e}')
@@ -166,17 +168,34 @@ def test_harmonizacao_e_ausentes():
 def test_niveis_de_alerta_nos_limiares():
     niveis = N.nivel_alerta([0.0, 0.2999, 0.30, 0.6999, 0.70, 1.0], 0.3, 0.7).tolist()
     assert niveis == ['Baixo', 'Baixo', 'Médio', 'Médio', 'Alto', 'Alto'], niveis
+    assert N.nivel_alerta([0.2499, 0.25, 0.70]).tolist() == ['Baixo', 'Médio', 'Alto'], 'padrão: N.LIMIARES'
+
+
+def test_evasao_por_nivel_a_partir_das_faixas():
+    """As faixas do escore exportadas pelo notebook reproduzem a tabela de níveis do teste e aceitam outros limiares."""
+    resultados = N.carregar_resultados()
+    faixas = resultados['faixas_escore_teste']
+    assert len(faixas) == 20 and sum(f['matriculas'] for f in faixas) == resultados['particoes']['Teste']['matrículas']
+    calculado = N.evasao_por_nivel(faixas)
+    for nv, esperado in resultados['niveis_teste'].items():
+        assert calculado[nv]['matrículas'] == esperado['matrículas'], nv
+        assert round(calculado[nv]['evasao_observada_pct'], 1) == esperado['evasao_observada_pct'], nv
+    alternativo = N.evasao_por_nivel(faixas, 0.35, 0.65)
+    assert (round(alternativo['Médio']['participação (%)'], 1)
+            == resultados['limiares_alternativos']['0,35 / 0,65 [0.35; 0.65]']['Médio (%)'])
+    assert N.evasao_por_nivel(faixas, 0.33, 0.7) is None and N.evasao_por_nivel(None) is None
+    print('evasão por nível OK: faixas reproduzem os níveis do teste; limiar fora das bordas → None')
 
 
 def test_lista_da_unidade_e_selecao():
     modelo, esquema = N.carregar_modelo_e_esquema()
     X, _, _ = N.preparar_entradas(_base(), esquema)
     uni = N.filtrar(X, 'IFMT', 'Campus Cuiabá')
-    assert len(uni) == 182 and uni.index.equals(X.index[(X['Instituição'] == 'IFMT')
+    assert len(uni) == ESPERADO_UNIDADE[0] and uni.index.equals(X.index[(X['Instituição'] == 'IFMT')
                                                         & (X['Unidade de Ensino'] == 'Campus Cuiabá')])
     escore, shap = modelo.predict_proba(uni)[:, 1], N.shap_valores(modelo, uni, esquema)
-    tabela = N.tabela_estudantes(uni, escore, N.nivel_alerta(escore, .3, .7), shap, esquema)
-    assert tabela['Escore'].is_monotonic_decreasing and tabela['Posição'].tolist() == list(range(1, 183))
+    tabela = N.tabela_estudantes(uni, escore, N.nivel_alerta(escore), shap, esquema)
+    assert tabela['Escore'].is_monotonic_decreasing and tabela['Posição'].tolist() == list(range(1, len(uni) + 1))
     assert set(tabela['Nº']) == set(uni.index + 1), 'Nº deve ser a posição da linha no arquivo'
     linha = tabela.iloc[7]
     assert np.isclose(modelo.predict_proba(X.loc[[linha['Nº'] - 1]])[:, 1][0], linha['Escore'])
@@ -191,7 +210,7 @@ def test_lista_da_unidade_e_selecao():
     assert N.registro_selecionado(tabela, [999]) == tabela['Nº'].iat[0]
     assert N.registro_selecionado(tabela.iloc[0:0], [0]) is None
     ids = pd.Series(['m-' + str(k) for k in range(len(X))], index=X.index)
-    com_id = N.tabela_estudantes(uni, escore, N.nivel_alerta(escore, .3, .7), shap, esquema, ids)
+    com_id = N.tabela_estudantes(uni, escore, N.nivel_alerta(escore), shap, esquema, ids)
     assert com_id['Estudante'].iat[0] == f'm-{com_id["Nº"].iat[0] - 1}'
     print('lista da unidade, fator principal e seleção OK')
 
@@ -250,8 +269,8 @@ def _novo_app():
 def test_interface_painel():
     """Unidade padrão, troca de unidade (limpa a seleção), filtro de nível, seleção e ordem do gráfico."""
     at = _novo_app()
-    assert at.title[0].value == 'Campus Iguatu' and _metrica(at, 'Estudantes') == '115'
-    assert [_metrica(at, f'Nível {n}') for n in ('alto', 'médio', 'baixo')] == ['23', '59', '33']
+    assert at.title[0].value == 'Campus Fortaleza' and _metrica(at, 'Estudantes') == '104'
+    assert [_metrica(at, f'Nível {n}') for n in ('alto', 'médio', 'baixo')] == ['37', '23', '44']
     reg0, esc0 = _ficha(at)
     at.session_state['tabela'] = {'selection': {'rows': [5], 'columns': [], 'cells': []}}
     at.run()
@@ -269,9 +288,9 @@ def test_interface_painel():
     at.selectbox(key='inst').set_value('IFMT').run()
     assert not at.exception and at.selectbox(key='uni').value == 'Campus Cuiabá'
     assert 'tabela' not in at.session_state or not at.session_state['tabela']['selection']['rows']
-    assert _metrica(at, 'Estudantes') == '182' and _metrica(at, 'Nível alto') == '18'
+    assert _metrica(at, 'Estudantes') == '155' and _metrica(at, 'Nível alto') == '17'
     at.segmented_control(key='nivel').set_value('Alto').run()
-    assert not at.exception and len([d.value for d in at.dataframe if 'Fator principal' in d.value.columns][0]) == 18
+    assert not at.exception and len([d.value for d in at.dataframe if 'Fator principal' in d.value.columns][0]) == 17
     at.session_state['tabela'] = {'selection': {'rows': [999], 'columns': [], 'cells': []}}
     at.run()
     assert not at.exception, 'seleção fora do intervalo não deve quebrar o app'
@@ -303,8 +322,8 @@ def test_pagina_do_modelo():
     at = _novo_app()
     at.switch_page('app_pages/modelo.py').run()
     assert not at.exception and at.title[0].value == 'Como o modelo decide'
-    assert _metrica(at, 'Dentro da unidade, só cadastro completo') == '0,70'
-    assert _metrica(at, 'Nível alto') == '78%'
+    assert _metrica(at, 'Dentro da unidade, só cadastro completo') == '0,71'
+    assert _metrica(at, 'Nível alto') == '76%'
     at.number_input(key='md_registro').set_value(10).run()
     tabelas = [t.value for t in at.table]
     decomposicao = [t for t in tabelas if 'Confere?' in t.index][0]
@@ -328,17 +347,17 @@ def test_extracao_reproduz_base_do_notebook():
     tabela, ausentes, sha_ok = EX.carregar_tecnicos(2025, esquema)
     assert sha_ok and not ausentes
     mapa = EX.carregar_mapa_particao()
-    assert pd.Series(mapa).value_counts().to_dict() == {'Treino': 2882, 'Validação': 618, 'Teste': 618}
+    assert pd.Series(mapa).value_counts().to_dict() == {'Treino': 2879, 'Validação': 618, 'Teste': 618}
     r = tabela[tabela['Instituição'].eq(UNIDADE[0]) & tabela['Unidade de Ensino'].eq(UNIDADE[1])
-               & tabela[EX.SITUACAO].isin(['Concluintes', 'Evadidos']) & tabela[EX.CICLO].map(mapa).eq('Teste')]
+               & tabela[EX.DESFECHO].isin(['Concluintes', 'Evadidos']) & tabela[EX.CICLO].map(mapa).eq('Teste')]
     dados, notas = EX.para_formato_prototipo(r, 2025, esquema)
     X_extraido, _, _ = N.preparar_entradas(dados, esquema)
     X_extraido = X_extraido[X_extraido.groupby(CHAVE_K)['UF'].transform('size').ge(5)].reset_index(drop=True)
     X_base, _, _ = N.preparar_entradas(_unidade(), esquema)
     assert not notas and X_extraido.equals(X_base), 'extração ≠ base do notebook'
     resumo = EX.resumo_ciclos(r, 2025, mapa)
-    assert resumo['Matrículas'].sum() == 186 and set(resumo['Uso no modelo']) == {EX.USO_NO_MODELO['Teste']}
-    print(f'extração 2025 OK: reproduz {" – ".join(UNIDADE)} da base de demonstração (186 matrículas extraídas, '
+    assert resumo['Matrículas'].sum() == 159 and set(resumo['Uso no modelo']) == {EX.USO_NO_MODELO['Teste']}
+    print(f'extração 2025 OK: reproduz {" – ".join(UNIDADE)} da base de demonstração (159 matrículas extraídas, '
           f'{len(X_base)} após a regra dos 5, {len(resumo)} turmas de teste)')
 
 
@@ -353,7 +372,7 @@ def test_extracao_edicao_2024():
     assert not tabela[EX.CICLO].isin(EX.carregar_mapa_particao()).any(), 'nenhuma turma de 2024 está no treino'
     r = tabela[tabela['Instituição'].eq('IFPA') & tabela['Unidade de Ensino'].eq('Campus Tucuruí')]
     resumo = EX.resumo_ciclos(r, 2024, {})
-    assert resumo['Matrículas'].sum() == len(r) == resumo[['Concluintes', 'Evadidos', 'Em curso']].sum().sum()
+    assert resumo['Matrículas'].sum() == len(r) == resumo[list(EX.DESFECHOS)].sum().sum()
     dados, notas = EX.para_formato_prototipo(r, 2024, esquema)
     assert notas == [EX.NOTA_2024]
     proeja = dados['Tipo de Oferta'].fillna('').str.startswith('PROEJA')
@@ -366,7 +385,7 @@ def test_extracao_edicao_2024():
     assert X.shape == (len(r), 21) and np.isfinite(modelo.predict_proba(X)[:, 1]).all()
     assert X[EX.DEFICIENCIA].eq(EX.DEFICIENCIA_SUPOSTA).all()
     com_situacao, _ = EX.para_formato_prototipo(r, 2024, esquema, incluir_situacao=True)
-    assert list(com_situacao.columns)[-1] == EX.SITUACAO and N.preparar_entradas(com_situacao, esquema)[0].equals(X)
+    assert list(com_situacao.columns)[-2:] == [EX.SITUACAO_DETALHADA, EX.DESFECHO] and N.preparar_entradas(com_situacao, esquema)[0].equals(X)
     print(f'extração 2024 OK: {len(r)} matrículas de {len(resumo)} turmas do IFPA – Campus Tucuruí')
 
 
@@ -388,7 +407,7 @@ def test_pagina_extracao_e_envio_ao_painel():
     n = int(ciclos.loc[teste, 'Matrículas'].sum())
     assert _metrica(at, 'Matrículas') == N.fmt_num(n, 0) and _metrica(at, 'Turmas') == '2'
     cruzada = [d.value for d in at.dataframe if 'Evadiram (entre os com desfecho)' in d.value.columns][0]
-    assert cruzada[['Concluintes', 'Evadidos', 'Em curso']].to_numpy().sum() == n
+    assert cruzada[list(EX.DESFECHOS)].to_numpy().sum() == n
     assert _metrica(at, 'ROC-AUC no recorte') != '—'
     assert not any('treinamento' in w.value for w in at.warning)
     at.button(key='ex_abrir').click().run()
@@ -397,7 +416,7 @@ def test_pagina_extracao_e_envio_ao_painel():
     assert at.segmented_control(key='fonte').value == 'extraido'
     at.switch_page('app_pages/painel.py')   # o AppTest volta à página anterior após st.switch_page
     at.segmented_control(key='fonte').set_value('demo').run()
-    assert not at.exception and _metrica(at, 'Estudantes') == '115'
+    assert not at.exception and _metrica(at, 'Estudantes') == '104'
     print(f'extração → painel OK: 2 turmas de teste ({n} matrículas)')
 
 

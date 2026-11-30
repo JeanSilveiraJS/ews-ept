@@ -10,6 +10,11 @@ baseRadius = "medium"
 
 [server]
 headless = true
+# Aceita conexões só deste computador: as listas enviadas podem conter dados pessoais.
+address = "localhost"
+
+[browser]
+gatherUsageStats = false
 
 [client]
 toolbarMode = "viewer"

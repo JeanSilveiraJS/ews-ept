@@ -1,0 +1,5 @@
+﻿,,matrículas,evadidos (%),ROC-AUC,ROC-AUC dentro da unidade,ROC-AUC dentro da turma
+Modelo final (sem transferências),teste sem transferências,19839.0,39.2409,0.8301,0.6715,0.6023
+Modelo final (sem transferências),teste com transferências como evasão,21315.0,43.4483,0.7607,0.6395,0.5812
+Modelo com a definição da PNP,teste sem transferências,19839.0,39.2409,0.8194,0.6712,0.5999
+Modelo com a definição da PNP,teste com transferências como evasão,21315.0,43.4483,0.7668,0.6405,0.578

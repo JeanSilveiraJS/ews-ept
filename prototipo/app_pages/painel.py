@@ -14,7 +14,7 @@ FONTES = {'demo': 'Demonstração', 'csv': 'Arquivo CSV', 'extraido': 'Extraído
 PERFIL = ('Idade_Inicio_Estimada', 'Sexo', 'Tipo de Deficiencia')
 
 modelo, esquema, chave_modelo = C.modelo_ou_parar()
-lim_m, lim_a = C.limites(esquema)
+lim_m, lim_a = C.limites()
 resultados = N.carregar_resultados() or {}
 
 
@@ -98,8 +98,13 @@ else:
         _parar_com_erro(f'Não foi possível ler o arquivo. Detalhe técnico: {erro}')
 ciclos = N.detalhes_ciclo(bruto, esquema)   # turma e datas, quando o arquivo as traz (só exibidas na ficha)
 
+def _auc_unidade():
+    valor = resultados.get('uso_na_unidade', {}).get('Todas as matrículas de teste', {}).get('ROC-AUC dentro da unidade')
+    return f' (ROC-AUC de cerca de {N.fmt_num(valor, 2)})' if valor else ''
+
+
 def _evasao_por_nivel():
-    niveis = resultados.get('niveis_teste')
+    niveis = N.evasao_por_nivel(resultados.get('faixas_escore_teste'), lim_m, lim_a)
     if not niveis:
         return ''
     taxas = ', '.join(f'{N.fmt_num(niveis[nv]["evasao_observada_pct"], 0)}%' for nv in reversed(N.NIVEIS))
@@ -122,10 +127,11 @@ with st.sidebar:
             'ingresso, então o escore de um estudante não muda ao longo do curso.\n'
             '- **O que o modelo vê:** idade, sexo e deficiência do estudante, além do curso, da oferta e da unidade. '
             'Notas, frequência e situação de vida não entram; a conversa com o estudante continua essencial.\n'
+            '- **Evasão:** saída do curso por abandono ou desligamento; transferências não contam.\n'
             '- **Escore:** de 0 a 1. Quanto maior, mais o perfil se parece com o de quem evadiu em turmas '
             'anteriores. Serve para ordenar a lista; não é a probabilidade de evadir.\n'
-            f'- **Níveis:** {C.texto_niveis(esquema)}. São faixas experimentais.{_evasao_por_nivel()}\n'
-            '- **Precisão:** dentro de uma unidade, a ordenação é modesta (ROC-AUC de cerca de 0,64). Use a lista '
+            f'- **Níveis:** {C.texto_niveis()}. Os limiares vêm dos dados históricos e ainda não foram definidos com as equipes.{_evasao_por_nivel()}\n'
+            f'- **Precisão:** dentro de uma unidade, a ordenação é modesta{_auc_unidade()}. Use a lista '
             'como ponto de partida, não como veredito.\n'
             '- **Fatores:** mostram o que o modelo associou à evasão nos dados históricos, não as causas da evasão '
             'deste estudante.\n'

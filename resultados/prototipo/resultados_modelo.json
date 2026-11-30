@@ -4,29 +4,40 @@
     "sha256": "18e9ad28b486c4793ce41f92e7b113c8a931aff522673707614db35687f00bed"
   },
   "populacao": {
-    "matriculas": 146345,
-    "turmas": 4118,
-    "evasao_pct": 46.29
+    "matriculas": 137623,
+    "turmas": 4115,
+    "evasao_pct": 42.89,
+    "desfecho": "Evadido = abandono ou desligamento; transferências fora",
+    "transferencias_excluidas": 8722,
+    "situacoes": {
+      "Concluída": 75000,
+      "Integralizada": 3597,
+      "Em curso": 9850,
+      "Abandono": 40312,
+      "Desligada": 18714,
+      "Transf. externa": 8639,
+      "Transf. interna": 83
+    }
   },
   "particoes": {
     "Treino": {
-      "matrículas": 102950,
-      "turmas": 2882,
-      "evadidos (%)": 46.8
+      "matrículas": 97036,
+      "turmas": 2879,
+      "evadidos (%)": 43.6
     },
     "Validação": {
-      "matrículas": 22080,
+      "matrículas": 20748,
       "turmas": 618,
-      "evadidos (%)": 46.5
+      "evadidos (%)": 43.1
     },
     "Teste": {
-      "matrículas": 21315,
+      "matrículas": 19839,
       "turmas": 618,
-      "evadidos (%)": 43.4
+      "evadidos (%)": 39.2
     }
   },
   "modelo": {
-    "arvores": 262,
+    "arvores": 463,
     "atributos": 21,
     "parametros": {
       "iterations": 800,
@@ -40,125 +51,448 @@
   },
   "metricas": {
     "Treino": {
-      "ROC-AUC": 0.7979,
-      "AP": 0.7676,
-      "acurácia": 0.722,
-      "precisão": 0.6793,
-      "revocação": 0.77,
-      "F1": 0.7218
+      "ROC-AUC": 0.8452,
+      "AP": 0.7888,
+      "acurácia": 0.7577,
+      "precisão": 0.6728,
+      "revocação": 0.8648,
+      "F1": 0.7568
     },
     "Validação": {
-      "ROC-AUC": 0.7639,
-      "AP": 0.7224,
-      "acurácia": 0.6973,
-      "precisão": 0.6505,
-      "revocação": 0.7558,
-      "F1": 0.6992
+      "ROC-AUC": 0.818,
+      "AP": 0.7443,
+      "acurácia": 0.737,
+      "precisão": 0.6472,
+      "revocação": 0.8576,
+      "F1": 0.7377
     },
     "Teste": {
-      "ROC-AUC": 0.7668,
-      "AP": 0.7097,
-      "acurácia": 0.7085,
-      "precisão": 0.6524,
-      "revocação": 0.7044,
-      "F1": 0.6774
+      "ROC-AUC": 0.8301,
+      "AP": 0.7377,
+      "acurácia": 0.7594,
+      "precisão": 0.6566,
+      "revocação": 0.8109,
+      "F1": 0.7256
     }
   },
   "matriz_confusao_teste": {
     "Sem alerta": {
-      "Concluiu": 8579,
-      "Evadiu": 2738
+      "Concluiu": 8752,
+      "Evadiu": 1472
     },
     "Com alerta": {
-      "Concluiu": 3475,
-      "Evadiu": 6523
+      "Concluiu": 3302,
+      "Evadiu": 6313
     }
   },
   "comparacao_modelos": {
     "1. Sem modelo": {
       "ROC-AUC": 0.5,
-      "AP": 0.4345,
+      "AP": 0.3924,
       "ROC-AUC dentro da unidade": 0.5
     },
     "2. Regra simples (taxa do tipo de oferta)": {
-      "ROC-AUC": 0.6799,
-      "AP": 0.562,
-      "ROC-AUC dentro da unidade": 0.5551
+      "ROC-AUC": 0.7413,
+      "AP": 0.5754,
+      "ROC-AUC dentro da unidade": 0.5798
     },
     "3. Regressão logística": {
-      "ROC-AUC": 0.7395,
-      "AP": 0.6794,
-      "ROC-AUC dentro da unidade": 0.585
+      "ROC-AUC": 0.8012,
+      "AP": 0.7006,
+      "ROC-AUC dentro da unidade": 0.637
     },
     "4. CatBoost (modelo final)": {
-      "ROC-AUC": 0.7668,
-      "AP": 0.7097,
-      "ROC-AUC dentro da unidade": 0.6405
+      "ROC-AUC": 0.8301,
+      "AP": 0.7377,
+      "ROC-AUC dentro da unidade": 0.6715
     }
   },
   "uso_na_unidade": {
     "Todas as matrículas de teste": {
-      "matrículas": 21315,
-      "evadidos (%)": 43.4483,
-      "unidades avaliadas": 282,
-      "ROC-AUC (teste inteiro)": 0.7668,
-      "ROC-AUC dentro da unidade": 0.6405
+      "matrículas": 19839,
+      "evadidos (%)": 39.2409,
+      "unidades avaliadas": 258,
+      "ROC-AUC (teste inteiro)": 0.8301,
+      "ROC-AUC dentro da unidade": 0.6715
     },
     "Só cadastro completo": {
-      "matrículas": 6417,
-      "evadidos (%)": 24.6688,
-      "unidades avaliadas": 66,
-      "ROC-AUC (teste inteiro)": 0.7948,
-      "ROC-AUC dentro da unidade": 0.7002
+      "matrículas": 6326,
+      "evadidos (%)": 23.5852,
+      "unidades avaliadas": 60,
+      "ROC-AUC (teste inteiro)": 0.84,
+      "ROC-AUC dentro da unidade": 0.7139
     }
   },
   "campos_nao_informados_pct": {
     "Forma de ingresso": {
       "concluintes (%)": 11.7,
-      "evadidos (%)": 44.1,
-      "diferença na mesma turma (p.p.)": 38.3
+      "evadidos (%)": 40.4,
+      "diferença na mesma turma (p.p.)": 33.7
     },
     "Identidade de Gênero": {
       "concluintes (%)": 48.0,
-      "evadidos (%)": 67.2,
-      "diferença na mesma turma (p.p.)": 26.4
+      "evadidos (%)": 64.2,
+      "diferença na mesma turma (p.p.)": 21.7
     },
     "Tipo de NEE": {
       "concluintes (%)": 48.0,
-      "evadidos (%)": 67.2,
-      "diferença na mesma turma (p.p.)": 26.4
+      "evadidos (%)": 64.2,
+      "diferença na mesma turma (p.p.)": 21.7
     },
     "Renda Familiar": {
       "concluintes (%)": 18.6,
-      "evadidos (%)": 31.2,
-      "diferença na mesma turma (p.p.)": 10.5
+      "evadidos (%)": 31.6,
+      "diferença na mesma turma (p.p.)": 10.7
     },
     "Cor / Raça": {
       "concluintes (%)": 9.3,
-      "evadidos (%)": 15.5,
-      "diferença na mesma turma (p.p.)": 3.0
+      "evadidos (%)": 15.6,
+      "diferença na mesma turma (p.p.)": 2.7
     }
   },
   "shap_participacao_grupos_pct": {
-    "Curso e oferta": 42.8,
-    "Estudante": 33.2,
-    "Instituição": 24.1
+    "Curso e oferta": 46.4,
+    "Estudante": 33.3,
+    "Instituição": 20.3
+  },
+  "dentro_da_turma": {
+    "ROC-AUC": 0.6023,
+    "turmas": 534,
+    "ROC-AUC da idade sozinha": 0.5521
+  },
+  "niveis": {
+    "criterio": {
+      "baixo_ate": 0.5,
+      "alto_desde": 1.5
+    },
+    "evasao_media_validacao_pct": 43.11,
+    "limiares": {
+      "medio": 0.25,
+      "alto": 0.7
+    }
   },
   "niveis_teste": {
     "Baixo": {
-      "matrículas": 6682,
-      "evasao_observada_pct": 18.9,
-      "participação (%)": 31.3
+      "matrículas": 7887,
+      "evasao_observada_pct": 10.7,
+      "participação (%)": 39.8
     },
     "Médio": {
-      "matrículas": 10651,
-      "evasao_observada_pct": 45.9,
-      "participação (%)": 50.0
+      "matrículas": 6897,
+      "evasao_observada_pct": 44.6,
+      "participação (%)": 34.8
     },
     "Alto": {
-      "matrículas": 3982,
-      "evasao_observada_pct": 78.0,
-      "participação (%)": 18.7
+      "matrículas": 5055,
+      "evasao_observada_pct": 76.4,
+      "participação (%)": 25.5
+    }
+  },
+  "faixas_escore_teste": [
+    {
+      "inicio": 0.0,
+      "fim": 0.05,
+      "matriculas": 238,
+      "evadidos": 7
+    },
+    {
+      "inicio": 0.05,
+      "fim": 0.1,
+      "matriculas": 2366,
+      "evadidos": 133
+    },
+    {
+      "inicio": 0.1,
+      "fim": 0.15,
+      "matriculas": 2367,
+      "evadidos": 240
+    },
+    {
+      "inicio": 0.15,
+      "fim": 0.2,
+      "matriculas": 1708,
+      "evadidos": 255
+    },
+    {
+      "inicio": 0.2,
+      "fim": 0.25,
+      "matriculas": 1208,
+      "evadidos": 211
+    },
+    {
+      "inicio": 0.25,
+      "fim": 0.3,
+      "matriculas": 818,
+      "evadidos": 188
+    },
+    {
+      "inicio": 0.3,
+      "fim": 0.35,
+      "matriculas": 673,
+      "evadidos": 166
+    },
+    {
+      "inicio": 0.35,
+      "fim": 0.4,
+      "matriculas": 354,
+      "evadidos": 89
+    },
+    {
+      "inicio": 0.4,
+      "fim": 0.45,
+      "matriculas": 193,
+      "evadidos": 59
+    },
+    {
+      "inicio": 0.45,
+      "fim": 0.5,
+      "matriculas": 299,
+      "evadidos": 124
+    },
+    {
+      "inicio": 0.5,
+      "fim": 0.55,
+      "matriculas": 538,
+      "evadidos": 228
+    },
+    {
+      "inicio": 0.55,
+      "fim": 0.6,
+      "matriculas": 796,
+      "evadidos": 408
+    },
+    {
+      "inicio": 0.6,
+      "fim": 0.65,
+      "matriculas": 1479,
+      "evadidos": 768
+    },
+    {
+      "inicio": 0.65,
+      "fim": 0.7,
+      "matriculas": 1747,
+      "evadidos": 1048
+    },
+    {
+      "inicio": 0.7,
+      "fim": 0.75,
+      "matriculas": 1711,
+      "evadidos": 1182
+    },
+    {
+      "inicio": 0.75,
+      "fim": 0.8,
+      "matriculas": 1688,
+      "evadidos": 1307
+    },
+    {
+      "inicio": 0.8,
+      "fim": 0.85,
+      "matriculas": 989,
+      "evadidos": 792
+    },
+    {
+      "inicio": 0.85,
+      "fim": 0.9,
+      "matriculas": 383,
+      "evadidos": 325
+    },
+    {
+      "inicio": 0.9,
+      "fim": 0.95,
+      "matriculas": 278,
+      "evadidos": 249
+    },
+    {
+      "inicio": 0.95,
+      "fim": 1.0,
+      "matriculas": 6,
+      "evadidos": 6
+    }
+  ],
+  "limiares_alternativos": {
+    "critério (validação) [0.25; 0.70]": {
+      "Baixo (%)": 39.8,
+      "Médio (%)": 34.8,
+      "Alto (%)": 25.5,
+      "evasão baixo (%)": 10.7,
+      "evasão médio (%)": 44.6,
+      "evasão alto (%)": 76.4,
+      "evadidos no nível alto (%)": 49.6,
+      "mudam de nível (%)": 0.0
+    },
+    "0,30 / 0,70 (versão anterior) [0.30; 0.70]": {
+      "Baixo (%)": 43.9,
+      "Médio (%)": 30.6,
+      "Alto (%)": 25.5,
+      "evasão baixo (%)": 11.9,
+      "evasão médio (%)": 47.5,
+      "evasão alto (%)": 76.4,
+      "evadidos no nível alto (%)": 49.6,
+      "mudam de nível (%)": 4.1
+    },
+    "0,35 / 0,65 [0.35; 0.65]": {
+      "Baixo (%)": 47.3,
+      "Médio (%)": 18.4,
+      "Alto (%)": 34.3,
+      "evasão baixo (%)": 12.8,
+      "evasão médio (%)": 45.8,
+      "evasão alto (%)": 72.2,
+      "evadidos no nível alto (%)": 63.1,
+      "mudam de nível (%)": 16.3
+    },
+    "0,40 / 0,60 [0.40; 0.60]": {
+      "Baixo (%)": 49.1,
+      "Médio (%)": 9.2,
+      "Alto (%)": 41.7,
+      "evasão baixo (%)": 13.2,
+      "evasão médio (%)": 44.9,
+      "evasão alto (%)": 68.6,
+      "evadidos no nível alto (%)": 72.9,
+      "mudam de nível (%)": 25.6
+    },
+    "tercis da validação [0.26; 0.67]": {
+      "Baixo (%)": 40.4,
+      "Médio (%)": 29.3,
+      "Alto (%)": 30.3,
+      "evasão baixo (%)": 10.9,
+      "evasão médio (%)": 42.1,
+      "evasão alto (%)": 74.2,
+      "evadidos no nível alto (%)": 57.3,
+      "mudam de nível (%)": 5.4
+    }
+  },
+  "niveis_nas_unidades": {
+    "unidades": 265.0,
+    "sem nível alto (%)": 49.8,
+    "só nível médio (%)": 12.5
+  },
+  "variantes_cadastro": {
+    "Com os cinco campos": {
+      "atributos": 26,
+      "ROC-AUC": 0.8923,
+      "ROC-AUC dentro da unidade": 0.8189,
+      "ROC-AUC dentro da turma": 0.7849,
+      "dentro da unidade, cadastro completo": 0.714,
+      "nível alto: incompletos / completos (%)": "42 / 13"
+    },
+    "Só com renda e cor/raça": {
+      "atributos": 23,
+      "ROC-AUC": 0.8435,
+      "ROC-AUC dentro da unidade": 0.7063,
+      "ROC-AUC dentro da turma": 0.6488,
+      "dentro da unidade, cadastro completo": 0.7317,
+      "nível alto: incompletos / completos (%)": "30 / 16"
+    },
+    "Sem os cinco campos (modelo final)": {
+      "atributos": 21,
+      "ROC-AUC": 0.8301,
+      "ROC-AUC dentro da unidade": 0.6715,
+      "ROC-AUC dentro da turma": 0.6023,
+      "dentro da unidade, cadastro completo": 0.7139,
+      "nível alto: incompletos / completos (%)": "28 / 21"
+    }
+  },
+  "definicao_pnp": {
+    "comparacao": {
+      "Modelo final (sem transferências) | teste sem transferências": {
+        "matrículas": 19839.0,
+        "evadidos (%)": 39.2409,
+        "ROC-AUC": 0.8301,
+        "ROC-AUC dentro da unidade": 0.6715,
+        "ROC-AUC dentro da turma": 0.6023
+      },
+      "Modelo final (sem transferências) | teste com transferências como evasão": {
+        "matrículas": 21315.0,
+        "evadidos (%)": 43.4483,
+        "ROC-AUC": 0.7607,
+        "ROC-AUC dentro da unidade": 0.6395,
+        "ROC-AUC dentro da turma": 0.5812
+      },
+      "Modelo com a definição da PNP | teste sem transferências": {
+        "matrículas": 19839.0,
+        "evadidos (%)": 39.2409,
+        "ROC-AUC": 0.8194,
+        "ROC-AUC dentro da unidade": 0.6712,
+        "ROC-AUC dentro da turma": 0.5999
+      },
+      "Modelo com a definição da PNP | teste com transferências como evasão": {
+        "matrículas": 21315.0,
+        "evadidos (%)": 43.4483,
+        "ROC-AUC": 0.7668,
+        "ROC-AUC dentro da unidade": 0.6405,
+        "ROC-AUC dentro da turma": 0.578
+      }
+    },
+    "por_situacao_teste": {
+      "Concluintes": {
+        "matrículas de teste": 12054.0,
+        "escore médio": 0.3076
+      },
+      "Abandono": {
+        "matrículas de teste": 5512.0,
+        "escore médio": 0.6528,
+        "ROC-AUC contra concluintes": 0.8466
+      },
+      "Desligada": {
+        "matrículas de teste": 2273.0,
+        "escore médio": 0.5896,
+        "ROC-AUC contra concluintes": 0.7901
+      },
+      "Transf. externa": {
+        "matrículas de teste": 1466.0,
+        "escore médio": 0.1935,
+        "ROC-AUC contra concluintes": 0.3924
+      },
+      "Transf. interna": {
+        "matrículas de teste": 10.0,
+        "escore médio": 0.4766
+      }
+    },
+    "arvores_modelo_pnp": 262,
+    "correlacao_postos": 0.9489
+  },
+  "sensibilidade_idade": {
+    "Modelo final, idades estimadas": {
+      "ROC-AUC": 0.8301,
+      "ROC-AUC dentro da unidade": 0.6715,
+      "ROC-AUC dentro da turma": 0.6023,
+      "mudam de nível (%)": 0.0
+    },
+    "Erro aleatório de até ±0,5 ano": {
+      "ROC-AUC": 0.8292,
+      "ROC-AUC dentro da unidade": 0.6681,
+      "ROC-AUC dentro da turma": 0.5969,
+      "mudam de nível (%)": 2.5425
+    },
+    "Erro aleatório de até ±1 ano": {
+      "ROC-AUC": 0.8275,
+      "ROC-AUC dentro da unidade": 0.6617,
+      "ROC-AUC dentro da turma": 0.5883,
+      "mudam de nível (%)": 5.4106
+    },
+    "Erro aleatório de até ±2 anos": {
+      "ROC-AUC": 0.8195,
+      "ROC-AUC dentro da unidade": 0.6479,
+      "ROC-AUC dentro da turma": 0.569,
+      "mudam de nível (%)": 12.2637
+    },
+    "Todas as idades -1 ano": {
+      "ROC-AUC": 0.8265,
+      "ROC-AUC dentro da unidade": 0.6631,
+      "ROC-AUC dentro da turma": 0.5944,
+      "mudam de nível (%)": 7.1627
+    },
+    "Todas as idades +1 ano": {
+      "ROC-AUC": 0.8257,
+      "ROC-AUC dentro da unidade": 0.6674,
+      "ROC-AUC dentro da turma": 0.6009,
+      "mudam de nível (%)": 15.7216
+    },
+    "Modelo treinado sem a idade": {
+      "ROC-AUC": 0.8146,
+      "ROC-AUC dentro da unidade": 0.6283,
+      "ROC-AUC dentro da turma": 0.5382
     }
   },
   "ambiente": {

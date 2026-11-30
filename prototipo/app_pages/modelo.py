@@ -20,7 +20,7 @@ st.caption('Resumo técnico do modelo usado no painel: o que ele recebe, quanto 
            'é explicado.')
 if R is None:
     st.warning(f'Arquivo {N.RESULTADOS_FILE.name} ausente: os números da avaliação não podem ser exibidos. Ele é '
-               'gerado pelo notebook (seção 10).', icon=':material/warning:')
+               'gerado pelo notebook (seção 12).', icon=':material/warning:')
     st.stop()
 
 # ---------------------------------------------------------------- 1. entrada
@@ -29,9 +29,10 @@ with st.container(border=True):
     pop, part = R['populacao'], R['particoes']
     st.markdown(
         f'Um classificador **CatBoost** (árvores de decisão em sequência) treinado com '
-        f'{N.fmt_num(pop["matriculas"], 0)} matrículas de cursos técnicos da Rede Federal que já concluíram ou '
-        f'evadiram ({pct(pop["evasao_pct"], 1)} evadiram), dos Microdados de Eficiência Acadêmica da PNP, ano-base '
-        f'2025. As turmas foram divididas em treino ({N.fmt_num(part["Treino"]["turmas"], 0)}), validação '
+        f'{N.fmt_num(pop["matriculas"], 0)} matrículas de cursos técnicos da Rede Federal que concluíram ou que '
+        f'evadiram por abandono ou desligamento ({pct(pop["evasao_pct"], 1)} evadiram), dos Microdados de Eficiência '
+        'Acadêmica da PNP, ano-base 2025. As transferências, que a PNP também conta como evasão, ficaram de fora, '
+        'porque podem significar a continuidade dos estudos em outro curso ou unidade. As turmas foram divididas em treino ({N.fmt_num(part["Treino"]["turmas"], 0)}), validação '
         f'({N.fmt_num(part["Validação"]["turmas"], 0)}) e teste ({N.fmt_num(part["Teste"]["turmas"], 0)}): uma turma '
         'inteira fica num só lado, para que o teste simule turmas novas. O modelo usa '
         f'**{len(esquema["colunas"])} atributos conhecidos no ingresso**:')
@@ -55,15 +56,18 @@ with st.container(border=True):
                f'{R["uso_na_unidade"]["Todas as matrículas de teste"]["unidades avaliadas"]} unidades), que é o uso '
                'do painel. A regra simples usa a taxa histórica de evasão do tipo de oferta; a regressão logística, '
                'os mesmos atributos do CatBoost.')
-    niveis = pd.DataFrame(R['niveis_teste']).T
-    with st.container(horizontal=True):
-        for nv in reversed(N.NIVEIS):
-            st.metric(f'Nível {nv.lower()}', pct(niveis.loc[nv, 'evasao_observada_pct']),
-                      f'{N.fmt_num(niveis.loc[nv, "matrículas"], 0)} matrículas', delta_color='off',
-                      delta_arrow='off', border=True, icon=C.ICONE_NIVEL[nv],
-                      help='Proporção de evadidos entre as matrículas de teste deste nível.')
+    niveis = N.evasao_por_nivel(R.get('faixas_escore_teste'), *C.limites())
+    if niveis:
+        with st.container(horizontal=True):
+            for nv in reversed(N.NIVEIS):
+                st.metric(f'Nível {nv.lower()}', pct(niveis[nv]['evasao_observada_pct']),
+                          f'{N.fmt_num(niveis[nv]["matrículas"], 0)} matrículas', delta_color='off',
+                          delta_arrow='off', border=True, icon=C.ICONE_NIVEL[nv],
+                          help='Proporção de evadidos entre as matrículas de teste deste nível.')
     st.caption(f'Evasão observada em cada nível no teste. Os níveis são faixas fixas do escore '
-               f'({C.texto_niveis(esquema)}), escolhidas para leitura e não otimizadas.')
+               f'({C.texto_niveis()}), definidas no protótipo; o modelo entrega só o escore. Os limiares seguem um '
+               'critério calculado na validação: o nível baixo reúne as faixas com evasão de até metade da média e o '
+               'alto começa na primeira faixa com evasão de 1,5 vez a média.')
 
 # ---------------------------------------------------------------- 3. limitação
 with st.container(border=True):
@@ -87,11 +91,16 @@ with st.container(border=True):
         st.metric('Dentro da unidade, só cadastro completo', N.fmt_num(completo['ROC-AUC dentro da unidade'], 2),
                   f'{N.fmt_num(completo["matrículas"], 0)} matrículas', delta_color='off', delta_arrow='off',
                   border=True, help='ROC-AUC do modelo final nas matrículas com os cinco campos preenchidos.')
-    st.caption('A última coluna compara colegas da mesma turma. Num teste exploratório com os cinco '
-               'campos, o ROC-AUC subia muito, mas o ganho sumia nas matrículas de cadastro completo (0,70 com os '
-               'campos e 0,69 sem eles). O modelo final, sem os campos, também ordena bem esses cadastros '
-               f'(ROC-AUC {N.fmt_num(completo["ROC-AUC dentro da unidade"], 2)} dentro da unidade). Os campos podem '
-               'voltar quando houver históricos preenchidos já no ingresso.')
+    variantes = R.get('variantes_cadastro', {})
+    com, sem = variantes.get('Com os cinco campos'), variantes.get('Sem os cinco campos (modelo final)')
+    comparacao = (f' Treinado com os cinco campos, o modelo chegava a ROC-AUC de '
+                  f'{N.fmt_num(com["ROC-AUC dentro da unidade"], 2)} dentro da unidade, mas o ganho sumia nas '
+                  f'matrículas de cadastro completo ({N.fmt_num(com["dentro da unidade, cadastro completo"], 2)} com os '
+                  f'campos e {N.fmt_num(sem["dentro da unidade, cadastro completo"], 2)} sem eles).'
+                  if com and sem else '')
+    st.caption(f'A última coluna compara colegas da mesma turma.{comparacao} O modelo final, sem os campos, também '
+               f'ordena esses cadastros (ROC-AUC {N.fmt_num(completo["ROC-AUC dentro da unidade"], 2)} dentro da '
+               'unidade). Os campos podem voltar quando houver históricos preenchidos já no ingresso.')
 
 
 # ---------------------------------------------------------------- 4. importância
@@ -153,9 +162,15 @@ with st.container(border=True):
     st.markdown(
         '- **Retrospectivo:** avaliado com turmas que já terminaram (ciclos encerrados em 2024), não com estudantes '
         'em curso.\n'
-        '- **Desempenho dentro da unidade modesto:** ROC-AUC de cerca de 0,64. No ingresso, colegas de unidade '
+        '- **Desempenho dentro da unidade modesto:** ROC-AUC de cerca de '
+        f'{N.fmt_num(R["uso_na_unidade"]["Todas as matrículas de teste"]["ROC-AUC dentro da unidade"], 2)}. '
+        'No ingresso, colegas de unidade '
         'diferem em pouco além de idade, sexo e deficiência; notas e frequência não estão nos dados públicos.\n'
-        '- **Escore e níveis:** o escore ordena, mas não é probabilidade calibrada; os limiares são experimentais.\n'
+        '- **Desfecho:** evasão é a saída por abandono ou desligamento; as transferências ficam de fora. Quem se '
+        'transfere sem concluir tende a não receber alerta.\n'
+        '- **Escore e níveis:** o escore ordena, mas não é probabilidade calibrada. Os limiares seguem um critério '
+        'calculado na validação (nível baixo com evasão de até metade da média; alto a partir de 1,5 vez a média) e '
+        'não foram definidos com as equipes.\n'
         '- **Explicações:** SHAP descreve o modelo, não causas da evasão.\n'
         '- **Equidade:** renda e cor/raça não entram no modelo, mas foram usadas para avaliar o desempenho por grupo. '
         'Os grupos "Não declarada" recebem mais alertas falsos; uma avaliação formal de equidade é necessária antes '
