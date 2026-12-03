@@ -4,7 +4,7 @@ Execução (na pasta prototipo/):  python -X utf8 test_app.py      ou      pytho
 
 Os valores esperados correspondem ao modelo e às bases exportados pelo notebook em ../resultados/prototipo/. Se esses
 arquivos forem trocados, atualize as constantes ESPERADO_* depois de conferir o novo modelo. Os testes de interface
-usam st.testing.v1.AppTest (sem navegador); os de extração são pulados se os microdados não estiverem em ../dados/.
+usam st.testing.v1.AppTest; os de extração são pulados se os microdados não estiverem em ../dados/.
 """
 import json
 import re

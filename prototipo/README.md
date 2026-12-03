@@ -108,8 +108,3 @@ dentro da turma (0,602); transferências fora do desfecho (quem se transfere ten
 calibrado e limiares não definidos com as equipes; SHAP descreve o modelo, não causas; forma de ingresso,
 identidade de gênero, tipo de NEE, renda e cor/raça ficaram fora por preenchimento desigual entre concluintes e
 evadidos; sem avaliação formal de equidade; uso apenas como apoio à equipe.
-
-## Observação de desenvolvimento
-
-Nesta pasta (Google Drive), o Streamlit nem sempre percebe alterações nos arquivos; depois de editar, reinicie o
-`streamlit run`.

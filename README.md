@@ -8,8 +8,7 @@ Prova de conceito de um sistema de alerta precoce de evasão para equipes locais
 - **Explicações:** valores SHAP mostram quais atributos mais pesaram no escore de cada estudante.
 - **Protótipo:** painel Streamlit local em que a equipe de uma unidade vê, no início de cada ciclo, os estudantes
   ordenados pelo escore, com nível de alerta e explicação de cada caso.
-- **Artigo:** texto do TCC em LaTeX (modelo UFSM), mantido fora deste repositório. Os números, as figuras e as
-  capturas do artigo vêm do notebook e do protótipo daqui.
+- **Documento:** Os números, as figuras e as capturas do TCC vêm do notebook e do protótipo daqui.
 
 ## Estrutura
 
@@ -38,8 +37,7 @@ evasão da PNP, idade) estão explicadas no próprio notebook, cada uma na sua s
 **Google Colab:** abra
 [modelagem_evasao.ipynb no Colab](https://colab.research.google.com/github/JeanSilveiraJS/ews-ept/blob/main/modelagem_evasao.ipynb)
 e use *Ambiente de execução → Executar tudo*. O notebook instala o CatBoost, baixa os dados (cerca de 64 MB), confere o
-SHA-256 e, ao final, oferece `resultados.zip` para download. Leva cerca de 10 minutos com a CPU padrão. Para usar o
-novo modelo no protótipo, extraia o zip na raiz do projeto, substituindo `resultados/`.
+SHA-256 e, ao final, oferece `resultados.zip` para download.
 
 **Localmente**, a partir da raiz do projeto:
 
@@ -74,13 +72,6 @@ Detalhes em [prototipo/README.md](prototipo/README.md).
 | ROC-AUC dentro da turma | 0,602 |
 | Regra simples (tipo de oferta) / regressão logística, dentro da unidade | 0,580 / 0,637 |
 | Modelo com a definição de evasão da PNP (com transferências), no teste dela: ROC-AUC / dentro da unidade | 0,767 / 0,641 |
-
-## Análise fora do notebook
-
-Uma análise exploratória citada no artigo não é reproduzida pelo notebook: a **divisão aleatória por matrícula** em vez
-de por turma (feita com a definição de evasão da PNP). O ROC-AUC subia de 0,766 para 0,790, mas só a taxa de evasão da
-própria turma já chegava a 0,769 nessa divisão, o que mostra que o ganho é aparente. A comparação com e sem os cinco
-campos do cadastro, antes exploratória, agora está no notebook (seção 11.1).
 
 ## Cuidados de interpretação
 
